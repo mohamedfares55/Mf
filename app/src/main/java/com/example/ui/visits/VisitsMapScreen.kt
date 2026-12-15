@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -154,7 +155,10 @@ private fun visitSortKey(v: Visit): String {
 private fun customerKey(v: Visit): String =
     if (v.customerId.isNotBlank()) v.customerId else v.customerName.trim()
 
-private class LabelsOverlay(private val points: List<Pair<GeoPoint, String>>) : Overlay() {
+private class LabelsOverlay(
+    private val points: List<Pair<GeoPoint, String>>,
+    initiallyShow: Boolean = false
+) : Overlay() {
     private val textPaint = Paint().apply {
         color = 0xFF0F172A.toInt()
         textSize = 28f
@@ -166,21 +170,21 @@ private class LabelsOverlay(private val points: List<Pair<GeoPoint, String>>) : 
         color = 0xF2FFFFFF.toInt()
         isAntiAlias = true
     }
-    var show: Boolean = false
+    var show: Boolean = initiallyShow
 
     override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
-        try {
-            if (!show) return
-            val projection = mapView.projection ?: return
-            points.forEach { pair ->
+        if (!show) return
+        val projection = mapView.projection ?: return
+        points.forEach { pair ->
+            try {
                 val label = pair.second
                 if (label.isBlank()) return@forEach
                 val p = projection.toPixels(pair.first, null)
                 val w = textPaint.measureText(label)
                 canvas.drawRoundRect(p.x - w / 2f - 6f, p.y - 66f, p.x + w / 2f + 6f, p.y - 26f, 8f, 8f, bgPaint)
                 canvas.drawText(label, p.x.toFloat(), p.y - 38f, textPaint)
-            }
-        } catch (e: Exception) { }
+            } catch (e: Exception) { }
+        }
     }
 }
 private fun applyLabels(mapView: MapView, show: Boolean) {
@@ -212,11 +216,15 @@ private fun navigateTo(context: Context, v: Visit) {
 }
 private fun drawMarkers(mapView: MapView, list: List<Visit>, onPick: (Int) -> Unit) {
     try {
+        val shouldShowLabels = mapView.zoomLevelDouble >= 13.0
         mapView.overlays.removeAll { it is Marker }
         mapView.overlays.removeAll { it is LabelsOverlay }
-        mapView.overlays.add(LabelsOverlay(list.map {
-            GeoPoint(it.latitude ?: 0.0, it.longitude ?: 0.0) to it.customerName.ifBlank { "زيارة" }
-        }))
+        mapView.overlays.add(LabelsOverlay(
+            points = list.map {
+                GeoPoint(it.latitude ?: 0.0, it.longitude ?: 0.0) to it.customerName.ifBlank { "زيارة" }
+            },
+            initiallyShow = shouldShowLabels
+        ))
         list.forEachIndexed { idx, v ->
             val m = Marker(mapView)
             m.position = GeoPoint(v.latitude ?: 0.0, v.longitude ?: 0.0)
@@ -229,6 +237,7 @@ private fun drawMarkers(mapView: MapView, list: List<Visit>, onPick: (Int) -> Un
             }
             mapView.overlays.add(m)
         }
+        applyLabels(mapView, shouldShowLabels)
         mapView.invalidate()
     } catch (e: Exception) { }
 }
@@ -327,10 +336,15 @@ fun VisitsMapScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF3F4F6))) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .background(Color(0xFFF3F4F6))
+    ) {
         Surface(color = MapGreen) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("visits_map_back_btn")) {
@@ -357,6 +371,7 @@ fun VisitsMapScreen(
                         post {
                             try {
                                 controller.setZoom(11.0)
+                                applyLabels(this@apply, zoomLevelDouble >= 13.0)
                                 controller.setCenter(GeoPoint(31.2001, 29.9187))
                             } catch (e: Exception) { }
                         }

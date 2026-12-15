@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -47,6 +49,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -67,6 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -192,8 +198,10 @@ fun VisitsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(VisitsHeaderGreen, RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
-                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp))
+                    .background(VisitsHeaderGreen)
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -201,16 +209,19 @@ fun VisitsScreen(
                 ) {
                     IconButton(
                         onClick = { showReportMenu = true },
-                        modifier = Modifier.size(38.dp).testTag("visits_menu_btn")
+                        modifier = Modifier.size(34.dp).testTag("visits_menu_btn")
                     ) {
                         Icon(imageVector = Icons.Default.Menu, contentDescription = "القائمة", tint = Color.White)
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    Text(text = "الزيارات", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(text = "الزيارات", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Icon(imageVector = Icons.Default.Place, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+                    Icon(imageVector = Icons.Default.Place, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
                     Spacer(modifier = Modifier.weight(1f))
-                    AgroLogoBadge(42.dp)
+                    Box(
+                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { AgroLogoBadge(32.dp) }
                 }
                 DropdownMenu(expanded = showReportMenu, onDismissRequest = { showReportMenu = false }) {
                     DropdownMenuItem(
@@ -243,6 +254,14 @@ fun VisitsScreen(
                         }
                     )
                     DropdownMenuItem(
+                        text = { Text("تقارير المدن والمناطق", fontSize = 14.sp) },
+                        leadingIcon = { Icon(imageVector = Icons.Default.Assessment, contentDescription = null, tint = AgroDarkGreen) },
+                        onClick = {
+                            showReportMenu = false
+                            onNavigate(AppScreen.CityReports)
+                        }
+                    )
+                    DropdownMenuItem(
                         text = { Text("رجوع", fontSize = 14.sp) },
                         leadingIcon = { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF475569)) },
                         onClick = {
@@ -263,8 +282,8 @@ fun VisitsScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("visits_dashboard"),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 item {
                     VisitsSummaryRow(
@@ -377,7 +396,7 @@ private fun VisitsSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 6.dp),
+                .padding(vertical = 6.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -418,28 +437,35 @@ private fun VisitsPeriodSelector(
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "اختيار الفترة",
-                fontSize = 15.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = AgroDarkGreen
             )
+            Spacer(modifier = Modifier.width(4.dp))
             IconButton(
                 onClick = onOpenCalendar,
-                modifier = Modifier.size(34.dp).testTag("visits_calendar_btn")
+                modifier = Modifier.size(28.dp).testTag("visits_calendar_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.DateRange,
                     contentDescription = "اختيار يوم",
                     tint = AgroDarkGreen,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                color = Color(0xFF64748B),
+                modifier = Modifier.testTag("visits_period_label")
+            )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -449,14 +475,6 @@ private fun VisitsPeriodSelector(
             VisitsPeriodChip("الشهر", period == "month", "visits_period_month", Modifier.weight(1f)) { onSelect("month") }
             VisitsPeriodChip("فترة مخصصة", period == "custom", "visits_period_custom", Modifier.weight(1f)) { onOpenCustom() }
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF64748B),
-            modifier = Modifier.fillMaxWidth().testTag("visits_period_label")
-        )
     }
 }
 
@@ -469,7 +487,7 @@ private fun VisitsPeriodChip(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier.height(34.dp).clickable { onClick() }.testTag(tag),
+        modifier = modifier.height(30.dp).clickable { onClick() }.testTag(tag),
         shape = RoundedCornerShape(12.dp),
         color = if (selected) AgroDarkGreen else Color.White,
         border = BorderStroke(1.dp, if (selected) AgroDarkGreen else Color(0xFFE6EAE7))
@@ -477,7 +495,7 @@ private fun VisitsPeriodChip(
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = label,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (selected) Color.White else Color(0xFF3C4A40),
                 maxLines = 1
@@ -489,13 +507,13 @@ private fun VisitsPeriodChip(
 @Composable
 private fun VisitsSearchField(query: String, onQueryChange: (String) -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().height(44.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(12.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFCBD5E1))
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -505,27 +523,26 @@ private fun VisitsSearchField(query: String, onQueryChange: (String) -> Unit) {
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
-            OutlinedTextField(
+            BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                placeholder = {
-                    Text(
-                        text = "ابحث بالاسم أو المدينة أو المنطقة",
-                        fontSize = 14.sp,
-                        color = Color(0xFF334155)
-                    )
-                },
-                textStyle = TextStyle(fontSize = 14.sp, color = Color(0xFF334155)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
-                    disabledBorderColor = Color.Transparent,
-                    errorBorderColor = Color.Transparent,
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                modifier = Modifier.fillMaxWidth().testTag("visits_search_input")
+                textStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = Color(0xFF334155)),
+                modifier = Modifier.weight(1f).testTag("visits_search_input"),
+                decorationBox = { innerTextField ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = "ابحث بالاسم أو المدينة أو المنطقة",
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                color = Color(0xFF94A3B8),
+                                maxLines = 1
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
             )
         }
     }
@@ -536,7 +553,7 @@ private fun VisitsPrimaryButton(label: String, icon: ImageVector, tag: String, o
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(42.dp)
             .clickable { onClick() }
             .testTag(tag),
         shape = RoundedCornerShape(14.dp),
@@ -573,7 +590,7 @@ private fun VisitsSecondaryNav(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(36.dp)
             .clickable { onReports() }
             .testTag("visits_reports_btn"),
         shape = RoundedCornerShape(13.dp),

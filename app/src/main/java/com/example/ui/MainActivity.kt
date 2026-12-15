@@ -168,6 +168,7 @@ sealed class AppScreen {
     data class ExperimentForm(val experiment: com.example.data.model.Experiment?) : AppScreen()
     object Visits : AppScreen()
     object VisitsMap : AppScreen()
+    object CityReports : AppScreen()
     data class VisitForm(val visit: com.example.data.model.Visit?) : AppScreen()
     object BackupRestore : AppScreen()
     object Trash : AppScreen()
@@ -1594,6 +1595,22 @@ fun AgroAppRoot(
                                     onOpenVisit = { visit -> navigateTo(AppScreen.VisitForm(visit)) },
                                     onBack = { navigateBack() }
                                 )
+                            }
+
+                            is AppScreen.CityReports -> {
+                                com.example.crash.ScreenGuard(fallback = { navigateTo(AppScreen.Dashboard) }) {
+                                    com.example.ui.visits.CityReportsScreen(
+                                        visits = visits,
+                                        settings = settings,
+                                        onOpenVisit = { visit -> navigateTo(AppScreen.VisitForm(visit)) },
+                                        onApplyAreaFix = { fixed ->
+                                            fixed.forEach { v -> viewModel.saveVisit(v) { _, _ -> } }
+                                            Toast.makeText(context, "تم تصحيح اسم المدينة في " + fixed.size.toString() + " زيارة", Toast.LENGTH_SHORT).show()
+                                        },
+                                        onNavigate = { target -> navigateTo(target) },
+                                        onBack = { navigateBack() }
+                                    )
+                                }
                             }
 
                             is AppScreen.VisitForm -> {
